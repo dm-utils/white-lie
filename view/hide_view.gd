@@ -8,7 +8,7 @@ const DT := 1.0 / 30.0
 const MAX_STEPS := 3
 const RESULT_SCENE := "res://ui/result_screen.tscn"
 const PROP_PX := 104.0 # on-screen size of a 200 px prop SVG
-const PERSON_SCALE := 0.7 # 200 x 240 SVG -> 140 x 168 px on screen (as big as an animal in Whitecap)
+const PERSON_SCALE := 0.7 # 200 x 240 SVG -> 140 x 168 px on screen (as big as an animal in White Cap)
 const INK := Color("2B3A4A")
 const WOOD := Color("B98A55")
 const STONE := Color("A9A9A2")
@@ -467,7 +467,7 @@ func _update_hud() -> void:
 		_labels.msg.modulate.a = 1.0
 
 
-# --- online (phase 4): relay + rollback, as in Whitecap ---
+# --- online (phase 4): relay + rollback, as in White Cap ---
 
 ## The lobby's "match" message: same seed and seats on every screen; bots fill the empty seats.
 func _start_online(info: Dictionary) -> void:
