@@ -68,12 +68,12 @@ jobs:
       - name: Tests
         run: timeout 300 godot --headless --path . res://tests/run_tests.tscn -- --no-crash-reports --no-network
 
-      - name: Push setting declarations to the dev platform (develop only, needs the deploy key)
+      - name: Push setting declarations to the dev platform (develop only, needs the settings key)
         if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
         env:
-          DEPLOY_KEY: ${{ secrets.ST33F_DEPLOY_KEY_DEV }}
+          DEPLOY_KEY: ${{ secrets.PULSE_SETTINGS_KEY_DEV }}
         run: |
-          if [ -z "$DEPLOY_KEY" ]; then echo "::notice::ST33F_DEPLOY_KEY_DEV not set yet (OWNER_TASKS 5); skipping"; exit 0; fi
+          if [ -z "$DEPLOY_KEY" ]; then echo "::notice::PULSE_SETTINGS_KEY_DEV not set yet; skipping"; exit 0; fi
           curl -sf -X PUT -H "Content-Type: application/json" -H "X-Deploy-Key: $DEPLOY_KEY" \
             --data @data/settings_defs.json https://st33f-accounts-dev.st33fd3v.workers.dev/v1/games/white-lie/settings/defs
 
