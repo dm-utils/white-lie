@@ -4,6 +4,8 @@ extends RefCounted
 
 const FORBIDDEN := ["<filter", "filter=", "<use", "href=", "<text", "<style", "class=", "<image"]
 
+const ICON_MARKER := "<!-- foreground -->"
+
 var t # the runner: check(ok, what) and files_under(dir, exts)
 
 
@@ -11,6 +13,7 @@ func run(runner: Node) -> void:
 	t = runner
 	test_assets()
 	test_svg_rules()
+	test_icon()
 	test_init()
 	test_foam()
 	await test_screen()
@@ -42,9 +45,51 @@ func test_svg_rules() -> void:
 		var text := FileAccess.get_file_as_string(path)
 		var bad: Array = FORBIDDEN.filter(func(f): return text.contains(f))
 		t.check(text != "" and bad.is_empty(), "svg clean %s %s" % [path, bad])
-	for path in ["res://icon.svg", Art.DIR + "seal_barrel/icon_candidate.svg"]:
-		var text := FileAccess.get_file_as_string(path)
-		t.check(text.contains('viewBox="0 0 128 128"'), "icon viewBox 128: " + path)
+	var icon := FileAccess.get_file_as_string("res://icon.svg")
+	t.check(icon.contains('viewBox="0 0 128 128"'), "icon viewBox 128")
+	t.check(not FileAccess.file_exists(Art.DIR + "seal_barrel/icon_candidate.svg"), "no icon candidate left")
+
+
+## Icon layers (kit design 16.7): marker once, background layer opaque, foreground layer has transparent pixels.
+func test_icon() -> void:
+	var svg := FileAccess.get_file_as_string("res://icon.svg")
+	t.check(svg.count(ICON_MARKER) == 1, "icon marker occurs exactly once")
+	t.check(svg.count("<!--") == 1, "marker is the only comment in the icon")
+	for n in [128, 1024]:
+		t.check(_min_alpha(_render(svg, n)) >= 1.0, "icon opaque at %d" % n)
+	var at := svg.find(ICON_MARKER)
+	var defs_end := svg.find("</defs>")
+	t.check(at > 0 and defs_end > 0 and defs_end < at, "marker comes after the defs")
+	if at < 0 or defs_end < 0:
+		return
+	var background := svg.substr(0, at) + "</svg>"
+	var foreground := svg.substr(0, defs_end + 7) + "\n" + svg.substr(at + ICON_MARKER.length())
+	t.check(_min_alpha(_render(background, 128)) >= 1.0, "background layer renders opaque at 128")
+	t.check(_min_alpha(_render(foreground, 128)) <= 0.0, "foreground layer has transparent pixels at 128")
+	t.check(_opaque_count(_render(foreground, 128)) > 400, "foreground layer draws the motif")
+
+
+func _render(svg: String, n: int) -> Image:
+	var img := Image.new()
+	img.load_svg_from_string(svg, n / 128.0)
+	return img
+
+
+func _min_alpha(img: Image) -> float:
+	var low := 1.0
+	for y in img.get_height():
+		for x in img.get_width():
+			low = minf(low, img.get_pixel(x, y).a)
+	return low
+
+
+func _opaque_count(img: Image) -> int:
+	var n := 0
+	for y in range(0, img.get_height(), 2):
+		for x in range(0, img.get_width(), 2):
+			if img.get_pixel(x, y).a > 0.5:
+				n += 1
+	return n
 
 
 func test_init() -> void:
