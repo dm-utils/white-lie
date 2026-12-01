@@ -27,6 +27,8 @@ func _ready() -> void:
 	test_sdk_has_what_the_game_calls()
 	await test_my_data()
 	test_touch_and_safe_area()
+	test_orientation_both_landscapes()
+	test_ios_preset()
 	test_perf_meter()
 	test_online_protocol()
 	test_characters_and_result()
@@ -606,3 +608,34 @@ func test_gadgets() -> void:
 		s.step(idle)
 	check(seeker.spyglass == 0 and s._tell_life(100) == 100, "and then it wears off")
 
+
+## Sensor landscape (4): iOS gets LandscapeLeft+Right, Android sensorLandscape; 0 locked one side. Insets are mirror-safe.
+func test_orientation_both_landscapes() -> void:
+	check(int(ProjectSettings.get_setting("display/window/handheld/orientation")) == 4, "orientation is sensor landscape (both sides)")
+	var win := Vector2(2400, 1080)
+	var vp := Vector2(1920, 1080)
+	var left_notch := SafeArea.from_rects(Rect2(88, 0, 2312 - 88, 1017), win, vp)
+	var right_notch := SafeArea.from_rects(Rect2(0, 0, 2312, 1017), win, vp)
+	check(left_notch.left > 0.0 and right_notch.left == 0.0, "left inset only when the notch is on the left")
+	check(right_notch.right > 0.0 and is_equal_approx(right_notch.right, left_notch.right), "right inset follows the right edge, same math")
+
+
+## iOS preset: bundle id, no tracking, declared data types match what the game sends (crash, report, play, account).
+func test_ios_preset() -> void:
+	var cfg := ConfigFile.new()
+	check(cfg.load("res://export_presets.cfg") == OK, "export presets load")
+	var found := ""
+	for s in cfg.get_sections():
+		if cfg.get_value(s, "platform", "") == "iOS":
+			found = s
+	check(found != "", "an iOS preset exists")
+	if found == "":
+		return
+	var o := found + ".options"
+	check(cfg.get_value(o, "application/bundle_identifier", "") == "nl.steefbeest.whitelie", "ios bundle id")
+	check(cfg.get_value(o, "privacy/tracking_enabled", true) == false, "ios: no tracking")
+	for t in ["crash_data", "gameplay_content", "other_user_content", "product_interaction", "email_address", "user_id"]:
+		var k := "privacy/collected_data/%s/" % t
+		check(cfg.get_value(o, k + "collected", false) == true and cfg.get_value(o, k + "used_for_tracking", true) == false, "ios privacy: %s declared, not for tracking" % t)
+	for f in ["res://export/ios/icons/icon_1024.png", "res://export/ios/blank.png"]:
+		check(FileAccess.file_exists(f), "ios asset %s" % f)
