@@ -6,3 +6,4 @@ assets/island/,"own work, made with tools/art/tiles.py from data/palette.json",S
 assets/audio/sfx/,"own work, synthesised by tools/audio/sfx.py from data/sfx.json",ST33F,proprietary,2026-11-10,"Sound effects; made in CI (WAV -> Ogg Vorbis, loudness checked), not stored in git"
 assets/props/,"own work, made with tools/art/props.py",ST33F,proprietary,2026-11-11,"Harbour props; rebuild with the script, never edit by hand"
 assets/people/,"own work, made with tools/art/people.py from data/characters.json",ST33F,proprietary,2026-11-11,"Characters; rebuild with the script, never edit by hand"
+assets/art/,"own work, cut from the chosen design (graphics round 2, Zeehond in de ton)",ST33F,proprietary,2026-12-01,"Theme art per folder (kit design 16.3): pieces, decor, frame parts; hand-cleaned SVG"

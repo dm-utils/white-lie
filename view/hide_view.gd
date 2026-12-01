@@ -10,9 +10,7 @@ const RESULT_SCENE := "res://ui/result_screen.tscn"
 const PROP_PX := 104.0 # on-screen size of a 200 px prop SVG
 const PERSON_SCALE := 0.7 # 200 x 240 SVG -> 140 x 168 px on screen (as big as an animal in White Cap)
 const INK := Color("2B3A4A")
-const WOOD := Color("B98A55")
-const STONE := Color("A9A9A2")
-const ROOF := Color("C4553F")
+const BAND := 0.22 # side face of quay, docks and roofs, in tiles (kit design 16.4)
 
 var m: HideMatch
 var island: IslandView
@@ -32,6 +30,7 @@ var _msg_t := 0.0
 var _textures := {}
 var _labels := {}
 var _dark: ColorRect
+var backdrop: ArtBackdrop
 var controls := "keys" # keys | mouse | touch
 var touch: TouchControls
 var _gadget_pending := false
@@ -73,11 +72,16 @@ func _ready() -> void:
 		g.heights.append([0, 1, 3, 1, 4, 4][v]) # docks stand over water: planks are drawn on top
 	var sea := Node2D.new()
 	sea.z_index = -2
-	sea.draw.connect(func(): sea.draw_rect(Rect2(-4000, -4000, s.width * 1000 * PX + 8000, s.height * 1000 * PX + 8000), Color("134A6E")))
+	sea.draw.connect(func(): sea.draw_rect(Rect2(-4000, -4000, s.width * 1000 * PX + 8000, s.height * 1000 * PX + 8000), Art.color("abyss")))
 	add_child(sea)
 	island = IslandView.new().setup(g, 1000.0 * PX)
 	island.z_index = -1
+	for key in ["shallow", "deep", "abyss", "foam"]:
+		island.material.set_shader_parameter(key, Art.color(key))
 	add_child(island)
+	backdrop = ArtBackdrop.new().setup(s.width, s.height, Array(s.tiles), 1000.0 * PX)
+	backdrop.z_index = -1
+	add_child(backdrop)
 	board = Node2D.new()
 	board.draw.connect(_draw_board)
 	add_child(board)
@@ -120,16 +124,36 @@ func _ready() -> void:
 
 func _prop_sprite(kind: int) -> Sprite2D:
 	var sp := Sprite2D.new()
-	sp.texture = _texture(kind)
-	sp.offset = Vector2(0, -50) # the SVG's foot point (100, 150) on the position
-	sp.scale = Vector2.ONE * (PROP_PX / 200.0)
+	sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_fit(sp, _texture(kind))
 	return sp
 
 
+## Any 200 x 200 prop frame, whatever its import scale: foot point (100, 150) on the position, PROP_PX on screen.
+func _fit(sp: Sprite2D, tex: Texture2D) -> void:
+	var k := tex.get_width() / 200.0
+	sp.texture = tex
+	sp.offset = Vector2(0, -50) * k
+	sp.scale = Vector2.ONE * (PROP_PX / 200.0 / k)
+
+
+## Theme piece (assets/art/<theme>/piece_<kind>.svg) when there is one, else the generated prop. Every screen uses
+## this one texture per kind, so a disguised hider still looks exactly like the real prop to the others.
 func _texture(kind: int) -> Texture2D:
 	if not _textures.has(kind):
-		_textures[kind] = load("res://assets/props/%s.svg" % HideSim.kind_names()[kind])
+		var name: String = HideSim.kind_names()[kind]
+		var themed := Art.tex("piece_" + name)
+		_textures[kind] = themed if themed != null else load("res://assets/props/%s.svg" % name)
 	return _textures[kind]
+
+
+## Own disguise only: as a barrel you see your seal peeking out (design "Zeehond in de ton"); others see the barrel.
+func _own_texture(kind: int) -> Texture2D:
+	if HideSim.kind_names()[kind] == "barrel":
+		var seal := Art.tex("piece_seal_barrel")
+		if seal != null:
+			return seal
+	return _texture(kind)
 
 
 # --- loop ---
@@ -309,31 +333,60 @@ func _update_actors() -> void:
 		c.rotation = sin(_t * 14.0) * 0.06 if walking else 0.0
 		mask.visible = disguised and not reveal
 		if mask.visible:
-			mask.texture = _texture(e.disguise)
+			var own: bool = e.id == me.id
+			var tex := _own_texture(e.disguise) if own else _texture(e.disguise)
+			if mask.texture != tex:
+				_fit(mask, tex)
 			mask.position = pos
 			# moving makes the prop wobble (the tell everyone can see); still = exactly like the real one
 			mask.rotation = sin(_t * 18.0) * 0.12 if e.still < int(s.rules.still_ticks) else 0.0
-			mask.modulate.a = 0.6 if e.id == me.id else 1.0
+			mask.modulate.a = 0.6 if own and tex == _texture(e.disguise) else 1.0
 
 
 func _draw_board() -> void:
 	var s := m.sim
 	var tp := 1000.0 * PX
+	var bands := [] # side faces go on top of the next row, so after all top faces
+	var ink := Art.color("ink")
+	var quay := Art.color("board")
+	var dock := Art.color("dock")
+	var roof := Art.color("roof")
 	for y in s.height:
 		for x in s.width:
 			var k := s.tiles[y * s.width + x]
 			var r := Rect2(x * tp, y * tp, tp, tp)
+			var below: int = s.tiles[(y + 1) * s.width + x] if y + 1 < s.height else 0
 			match k:
 				3: # dock: planks
-					board.draw_rect(r, WOOD)
+					board.draw_rect(r, dock)
 					for i in 4:
-						board.draw_line(r.position + Vector2(0, i * tp / 4.0), r.position + Vector2(tp, i * tp / 4.0), WOOD.darkened(0.25), 2.0)
-				4: # quay: stone slabs
-					board.draw_rect(r, STONE)
-					board.draw_rect(r.grow(-2.0), STONE.lightened(0.08))
-				5: # sheds and the office: roofs
-					board.draw_rect(r, ROOF)
-					board.draw_line(r.position + Vector2(0, tp / 2.0), r.position + Vector2(tp, tp / 2.0), ROOF.darkened(0.2), 3.0)
+						board.draw_line(r.position + Vector2(0, i * tp / 4.0), r.position + Vector2(tp, i * tp / 4.0), Art.color("dock_side").lerp(dock, 0.4), 2.0)
+					if below != 3 and below != 4:
+						bands.append([r, Art.color("dock_side")])
+				4: # quay: sunny slabs in a brick bond
+					board.draw_rect(r, quay)
+					var half := tp / 2.0
+					var line := Art.color("side").lerp(quay, 0.55)
+					board.draw_line(r.position + Vector2(0, half), r.position + Vector2(tp, half), line, 2.0)
+					var sx := half if (x + y) % 2 == 0 else 0.0
+					board.draw_line(r.position + Vector2(sx, 0), r.position + Vector2(sx, half), line, 2.0)
+					board.draw_line(r.position + Vector2(half - sx, half), r.position + Vector2(half - sx, tp), line, 2.0)
+					if below != 4 and below != 5:
+						bands.append([r, Art.color("side")])
+				5: # sheds and the office: roofs with a ridge
+					board.draw_rect(r, roof)
+					board.draw_line(r.position + Vector2(0, tp / 2.0), r.position + Vector2(tp, tp / 2.0), Art.color("roof_side"), 3.0)
+					if y == 0 or s.tiles[(y - 1) * s.width + x] != 5:
+						board.draw_line(r.position + Vector2(0, 4), r.position + Vector2(tp, 4), Art.color("gloss"), 3.0)
+					if below != 5:
+						bands.append([r, Art.color("roof_side")])
+	for b in bands:
+		var r: Rect2 = b[0]
+		var band := Rect2(r.position.x, r.end.y, r.size.x, BAND * tp)
+		board.draw_rect(Rect2(band.position + Vector2(0, band.size.y), Vector2(band.size.x, band.size.y * 0.5)), Art.color("shadow"))
+		board.draw_rect(band, b[1])
+		board.draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.end.y), Art.color("gloss"), 3.0)
+		board.draw_line(Vector2(band.position.x, band.end.y), band.end, ink, 2.5)
 	# tells: footprints, ripples, noise rings
 	for t in s.tells:
 		var p := Vector2(t.x, t.y) * PX
@@ -384,6 +437,7 @@ func _draw_overlay() -> void:
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	layer.add_child(ArtFrame.new())
 	hud = Control.new()
 	hud.theme = UiTheme.get_theme()
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
