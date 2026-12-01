@@ -23,6 +23,20 @@ func _ready() -> void:
 		var query: Variant = JavaScriptBridge.eval("location.search", true)
 		if query != null:
 			args.merge(parse_query(str(query)), true)
+	Art.init(args)
+	if args.has("shot") and not OS.has_feature("web"):
+		_shot.call_deferred(str(args.shot))
+
+
+## Debug screenshot (kit design 16.9): --shot=<png> waits 1.5 s and one drawn frame, saves the viewport, quits.
+func _shot(path: String) -> void:
+	await get_tree().create_timer(1.5).timeout
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	var err := img.save_png(path)
+	if err != OK:
+		printerr("shot failed: %s (%d)" % [path, err])
+	get_tree().quit(0 if err == OK else 1)
 
 
 static func parse(list: PackedStringArray) -> Dictionary:
