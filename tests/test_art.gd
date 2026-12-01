@@ -14,6 +14,7 @@ func run(runner: Node) -> void:
 	test_assets()
 	test_svg_rules()
 	test_icon()
+	test_boot()
 	test_init()
 	test_foam()
 	await test_screen()
@@ -67,6 +68,25 @@ func test_icon() -> void:
 	t.check(_min_alpha(_render(background, 128)) >= 1.0, "background layer renders opaque at 128")
 	t.check(_min_alpha(_render(foreground, 128)) <= 0.0, "foreground layer has transparent pixels at 128")
 	t.check(_opaque_count(_render(foreground, 128)) > 400, "foreground layer draws the motif")
+
+
+## Boot colour (kit design 16.13): project splash, clear colour and web include all equal the theme's boot.
+func test_boot() -> void:
+	var boot: Color = Art.THEMES[Art.ids()[0]].colors.boot
+	var near := func(c: Color) -> bool:
+		return absf(c.r - boot.r) < 1.5 / 255.0 and absf(c.g - boot.g) < 1.5 / 255.0 and absf(c.b - boot.b) < 1.5 / 255.0 and c.a == 1.0
+	t.check(near.call(ProjectSettings.get_setting("application/boot_splash/bg_color")), "boot splash colour equals boot")
+	t.check(near.call(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")), "clear colour equals boot")
+	t.check(ProjectSettings.get_setting("application/boot_splash/show_image") == false, "boot splash shows no image")
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	var include := ""
+	for line in presets.split("\n"):
+		if line.begins_with("html/head_include="):
+			include = line
+	var re := RegEx.create_from_string("#[0-9A-Fa-f]{6}")
+	var found := re.search_all(include)
+	t.check(found.size() == 2 and found.all(func(m): return m.get_string().to_upper() == "#" + boot.to_html(false).to_upper()), "web include has exactly two colours, both boot")
+	t.check(include.contains("theme-color") and include.contains("body{background:"), "web include sets theme-color and body background")
 
 
 func _render(svg: String, n: int) -> Image:

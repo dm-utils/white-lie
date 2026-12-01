@@ -1,12 +1,13 @@
 class_name Art
 extends RefCounted
 ## Art layer (kit design 16.8): theme table, textures, depth helpers. One theme, no setting (family B, 16.5).
+## boot = colour before the first frame (design 16.13); the start screen is sky 7FD8F0, not bg_top of the play screen.
 ## Same names and signatures as the kit games so it can move to the kit later; numbers option unused here.
 
 const DIR := "res://assets/art/"
 const THEMES := { # first key is the default
 	"seal_barrel": {"name": {"nl": "Zeehond in de ton", "en": "Seal in the barrel"},
-		"colors": {"bg_top": Color("4FB8EE"), "bg_bottom": Color("C9F0F7"), "board": Color("F6DFA8"),
+		"colors": {"boot": Color("7FD8F0"), "bg_top": Color("4FB8EE"), "bg_bottom": Color("C9F0F7"), "board": Color("F6DFA8"),
 			"frame": Color("3FA7D6"), "shadow": Color(0, 0, 0, 0.28), "side": Color("D9924A"),
 			"gloss": Color(1, 1, 1, 0.55), "text": Color("2B3A4A"), "dim": Color("5A6878"), "accent": Color("FFC530"),
 			"button": Color("FF8A3D"), "button_pressed": Color("D9702A"), "button_text": Color("FFFFFF"),
