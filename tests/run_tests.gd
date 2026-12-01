@@ -637,5 +637,9 @@ func test_ios_preset() -> void:
 	for t in ["crash_data", "gameplay_content", "other_user_content", "product_interaction", "email_address", "user_id"]:
 		var k := "privacy/collected_data/%s/" % t
 		check(cfg.get_value(o, k + "collected", false) == true and cfg.get_value(o, k + "used_for_tracking", true) == false, "ios privacy: %s declared, not for tracking" % t)
+	for t in ["gameplay_content", "other_user_content", "email_address", "user_id"]:
+		check(cfg.get_value(o, "privacy/collected_data/%s/linked_to_user" % t, false) == true, "ios privacy: %s linked to user" % t)
+	for t in ["crash_data", "product_interaction"]:
+		check(cfg.get_value(o, "privacy/collected_data/%s/linked_to_user" % t, true) == false, "ios privacy: %s not linked" % t)
 	for f in ["res://export/ios/icons/icon_1024.png", "res://export/ios/blank.png"]:
 		check(FileAccess.file_exists(f), "ios asset %s" % f)
