@@ -33,6 +33,7 @@ func _ready() -> void:
 	test_room_codes()
 	test_hide_sim()
 	test_gadgets()
+	await preload("res://tests/test_art.gd").new().run(self)
 	print("tests: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
