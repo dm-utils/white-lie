@@ -1,0 +1,7 @@
+# debug screenshots (kit design 16.9): bash $STEEF_GIT/white-kit/tools/shots.sh run . tools/shots.txt build/shots
+hide 1280x720 --scene=hide --seed=7 --controls=keys --lang=nl --no-network --no-crash-reports
+hide-en 1280x720 --scene=hide --seed=11 --controls=keys --lang=en --no-network --no-crash-reports
+touch 1280x720 --scene=hide --seed=7 --controls=touch --no-network --no-crash-reports
+small 1136x640 --scene=hide --seed=3 --controls=keys --no-network --no-crash-reports
+desktop 1920x1080 --scene=hide --seed=7 --controls=mouse --no-network --no-crash-reports
+menu 1280x720 --scene=menu --no-network --no-crash-reports

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="240" viewBox="0 0 120 240">
+<path d="M0 240 Q4 214 60 212 Q116 214 120 240Z" fill="#7CCB6A" stroke="#2B3A4A" stroke-width="3"/>
+<g transform="translate(15 0)">
+<path d="M26 70 H64 L76 214 H14Z" fill="#FBF6EA" stroke="#2B3A4A" stroke-width="3" stroke-linejoin="round"/>
+<path d="M24 96 H66 L68.5 124 H21.5Z M19 152 H71 L73.5 180 H16.5Z" fill="#E8528A"/>
+<path d="M50 70 H64 L76 214 H56Z" fill="#000" opacity="0.16"/>
+<rect x="40" y="130" width="10" height="14" rx="5" fill="#2B3A4A"/>
+<rect x="38" y="190" width="14" height="24" rx="7" fill="#2B3A4A"/>
+<rect x="18" y="62" width="54" height="9" rx="2" fill="#2B3A4A"/>
+<rect x="28" y="36" width="34" height="27" fill="#FFE39A"/>
+<path d="M28 36 V63 M39 36 V63 M51 36 V63 M62 36 V63" stroke="#2B3A4A" stroke-width="2.5"/>
+<path d="M22 37 L45 12 L68 37Z" fill="#E8528A" stroke="#2B3A4A" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="45" cy="10" r="4" fill="#2B3A4A"/>
+<circle cx="45" cy="50" r="30" fill="#FFE39A" opacity="0.35"/>
+</g>
+</svg>
